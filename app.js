@@ -61,7 +61,7 @@ async function exportRec(){
 
 /* 一覧 */
 function resetFilters(){const m=new Date().getMonth()+1;st={q:'',m:0,c:'',p:'',r:''};st.auto=set.plants.some(p=>p.months.includes(m));if(st.auto)st.m=m;$('#q').value=''}
-const hit=p=>{const r=rec[p.id];return(!st.m||(st.m===FERN?!p.months.length:p.months.includes(st.m)))&&(!st.c||p.color.includes(st.c))&&(!st.p||p.place.includes(st.p))&&(!st.r||(st.r==='fav'?r?.fav:r?.logs?.length))};
+const hit=p=>{const r=rec[p.id];return(!st.m||(st.m===FERN?!p.months.length:p.months.includes(st.m)))&&(!st.c||p.color.includes(st.c))&&(!st.p||p.place.includes(st.p))&&(!st.r||(st.r==='fav'?r?.fav:st.r==='no'?!r?.logs?.length:r?.logs?.length))};
 function find(){
  const q=norm(st.q);if(!q)return set.plants.filter(hit).map(p=>[p,'']);
  const out=[];for(const p of set.plants){if(!hit(p))continue;const n=norm(p.name);
@@ -79,11 +79,11 @@ let drawNo=0;
 async function draw(){
  const no=++drawNo,now=new Date().getMonth()+1;
  chips($('#fm'),[[0,'すべて'],...Array.from({length:12},(_,i)=>[i+1,(i+1)+'月'+(i+1===now?'（今月）':'')]),[FERN,'シダ類（花なし）']],'m');
- chips($('#fc'),COLORS.map(([n,c])=>[n,n,c]),'c');chips($('#fp'),PLACES.map(n=>[n,n]),'p');chips($('#fr'),[['log','過去に見た'],['fav','♥\uFE0E']],'r');
+ chips($('#fc'),COLORS.map(([n,c])=>[n,n,c]),'c');chips($('#fp'),PLACES.map(n=>[n,n]),'p');chips($('#fr'),[['log','過去に見た'],['fav','♥\uFE0E'],['no','まだ見ていない']],'r');
  if(!draw.done){draw.done=true;const b=$('#fm').querySelector('[aria-pressed=true]');$('#fm').scrollLeft=b.offsetLeft-$('#fm').offsetLeft-60}
  const res=find();$('#cnt').textContent=res.length+'種';$('#clear').hidden=!(st.q||st.m||st.c||st.p||st.r);
  const note=$('#note');let t='';
- if(!res.length)t=st.q&&(st.m||st.c||st.p||st.r)?'この条件では見つかりません。「条件をすべて消す」を押して、名前だけで探してみてください。':st.r?'まだ記録がありません。野草のページで付けられます。':'見つかりません。名前の一部だけでも探せます（例：すみれ）。';
+ if(!res.length)t=st.q&&(st.m||st.c||st.p||st.r)?'この条件では見つかりません。「条件をすべて消す」を押して、名前だけで探してみてください。':st.r==='no'?'まだ見ていない草はありません。':st.r?'まだ記録がありません。野草のページで付けられます。':'見つかりません。名前の一部だけでも探せます（例：すみれ）。';
  else if(!st.auto&&!st.m&&!st.q&&!st.c&&!st.p&&!st.r)t=`${now}月に咲く花が見つからないため、全種を表示しています。`;
  note.textContent=t;note.hidden=!t;
  const u=newLogs();$('#bk').hidden=u<5;$('#bk').textContent=`控えを取っていない記録が${u}件あります。ここを押すと控えの画面を開きます。`;
