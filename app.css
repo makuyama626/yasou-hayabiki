@@ -48,6 +48,7 @@ dt{color:var(--sub);font-size:15px;padding-top:10px}
 .months .on{background:var(--leaf);color:#fff;font-weight:700}
 .fig{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px;margin:0 0 12px}
 .fig img{display:block;width:100%;height:auto}
+.same{display:flex;flex-wrap:wrap;gap:8px}
 .pages{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .log{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .log p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
