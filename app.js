@@ -13,7 +13,7 @@ const tx=(stores,fn)=>new Promise((ok,ng)=>{const t=db.transaction(stores,'readw
 const allRec=()=>new Promise((ok,ng)=>{const o={},r=db.transaction('rec').objectStore('rec').openCursor();r.onsuccess=()=>{const c=r.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)};r.onerror=()=>ng(r.error)});
 
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・、（）()]/g,'');
-let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)};
+let tt;const toast=(m,ms=3500)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms)};
 const clearUrls=()=>{urls.forEach(URL.revokeObjectURL);urls=[]};
 async function img(key,alt){const i=el('img',{alt});const [,,w,h]=set.images[key];i.width=w;i.height=h;const b=await get('img',key);if(b){const u=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));urls.push(u);i.src=u}return i}
 
@@ -38,13 +38,13 @@ async function importFile(f){
  }
  // 前のデータの使わなくなった画像を消してから、新しい目次に切り替える
  await tx(['meta','img'],t=>{t.objectStore('meta').put(meta,'set');const r=t.objectStore('img').openKeyCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;if(!meta.images[c.key])t.objectStore('img').delete(c.key);c.continue()}});
- set=meta;try{await navigator.storage?.persist?.()}catch(e){}
+ set=meta;try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){} // 返事を待たない（返事が来ないと画面が切り替わらないため）
  resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);location.hash='';route();
 }
 async function importRec(r){
  for(const id in r){const a=rec[id]||{fav:false,logs:[]},b=r[id];const seen=new Set(a.logs.map(x=>x.t));
   rec[id]={fav:a.fav||!!b.fav,logs:a.logs.concat((b.logs||[]).filter(x=>!seen.has(x.t))).sort((x,y)=>y.t-x.t)}}
- await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});toast('記録を戻しました');route();
+ await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});if(set){location.hash='';toast('記録を戻しました')}else toast('記録を戻しました。次に「yasou_zenshu.zip」を読み込んでください',9000);await route();
 }
 async function saveRec(id,v){rec[id]=v;try{await tx(['rec'],t=>t.objectStore('rec').put(v,id));return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
 /* 控え：最後に取った日と、そのときの記録の数を覚えておく */
@@ -175,7 +175,7 @@ async function setup(first){
  b.replaceChildren(w);
  if(!first){const c='serviceWorker'in navigator&&navigator.serviceWorker.controller;$('#off').textContent=c?'圏外で使う準備はできています。':'圏外で使う準備がまだです。電波のある所でアプリを一度閉じて、開き直してください。'}
 }
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{toast('読み込んでいます…');await importFile(f)}catch(x){toast(x.name==='QuotaExceededError'?'iPhoneの空き容量が足りません':x.message||'読み込めませんでした')}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{toast('読み込んでいます…');await importFile(f)}catch(x){toast(x.name==='QuotaExceededError'?'iPhoneの空き容量が足りません':x.message||'読み込めませんでした。もう一度お試しください',15000)}};
 
 /* ホーム画面のアプリとしてではなく、ブラウザで開いたときの注意 */
 const asApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
