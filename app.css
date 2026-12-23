@@ -20,12 +20,12 @@ button{cursor:pointer;touch-action:manipulation}
 .link{border:0;background:none;color:var(--leafd);text-decoration:underline;min-height:44px;padding:0 4px}
 .note{margin:0 14px 10px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:15px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:0 14px}
-.card{display:block;text-align:left;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);position:relative}
-.card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#dcdccd}
+.card{display:grid;grid-template-columns:100%;align-content:start;text-align:left;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);position:relative}
+.card img{grid-area:1/1;display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#dcdccd}
 .card div{padding:7px 10px 9px}
 .card b{display:block;font-size:17px;line-height:1.35}
 .card small{color:var(--sub);font-size:14px}
-.card i{position:absolute;top:6px;right:6px;background:var(--leaf);color:#fff;font-style:normal;font-size:13px;padding:2px 8px;border-radius:10px}
+.card i{grid-area:1/1;align-self:end;justify-self:end;margin:8px;background:var(--leaf);color:#fff;font-style:normal;font-weight:700;font-size:14px;line-height:1.4;padding:3px 10px;border:2px solid #fff;border-radius:16px}
 .bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px;background:var(--paper);padding:calc(6px + env(safe-area-inset-top)) 10px 6px;border-bottom:1px solid var(--line)}
 .btn{min-height:48px;border:1px solid var(--leaf);border-radius:10px;background:#fff;color:var(--leafd);padding:0 16px;font-weight:700}
 .btn.on,.btn.main{background:var(--leaf);color:#fff}

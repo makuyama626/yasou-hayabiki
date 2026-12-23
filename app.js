@@ -84,7 +84,7 @@ async function draw(){
  if(no!==drawNo)return;
  lazyOff();
  const cards=res.map(([p,why])=>{const i=el('img',{alt:''});i.width=i.height=320;i.dataset.k=p.thumb;
-  const b=el('button',{className:'card',type:'button'},i,el('div',{},el('b',{},p.name),el('small',{},why||when(p))));if(rec[p.id]?.logs?.length)b.append(el('i',{},'見つけた'));b.onclick=()=>{scrollY0=scrollY;go(p.id)};return b});
+  const b=el('button',{className:'card',type:'button'},i,el('div',{},el('b',{},p.name),el('small',{},why||when(p))));if(rec[p.id]?.logs?.length)b.append(el('i',{},'✓ 見つけた'));b.onclick=()=>{scrollY0=scrollY;go(p.id)};return b});
  $('#cards').replaceChildren(...cards);cards.forEach(c=>lazy.observe(c.firstChild));
 }
 /* 一覧の画像は、見えている所の近くだけ読み込み、離れたら手放す */
