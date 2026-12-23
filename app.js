@@ -17,12 +17,14 @@ async function img(key,alt){const i=el('img',{alt});const [,,w,h]=set.images[key
 
 /* データファイルの読み込み */
 async function importFile(f){
+ // ZIP（無圧縮）で届いたときは、中のデータの始まりまで飛ばす
+ const top=String.fromCharCode(...new Uint8Array(await f.slice(0,1024).arrayBuffer())),at=top.startsWith('PK')?top.indexOf('YASOU001'):0;if(at>0)f=f.slice(at);
  const head=new Uint8Array(await f.slice(0,12).arrayBuffer());
  const magic=String.fromCharCode(...head.slice(0,8));
  if(magic!=='YASOU001'){
   let j=null;try{if(f.size<2e7)j=JSON.parse(await f.text())}catch(e){}
   if(j&&j.kind==='yasou-record'&&j.rec)return importRec(j.rec);
-  throw new Error('このアプリのファイルではありません。「野草データ_春30種.yasou」を選んでください。');
+  throw new Error('このアプリのファイルではありません。「yasou_haru30.zip」を選んでください。');
  }
  const n=new DataView(head.buffer).getUint32(8,true), meta=JSON.parse(await f.slice(12,12+n).text()), o=12+n;
  const keys=Object.keys(meta.images), last=Math.max(...keys.map(k=>meta.images[k][0]+meta.images[k][1]));
@@ -134,7 +136,7 @@ async function setup(first){
  const w=el('div',{className:'setup'});
  if(!first){const x=el('button',{className:'btn',type:'button'},'もどる');x.onclick=()=>{fromList?history.back():location.hash=''};w.append(el('div',{className:'bar'},x))}
  const hadRec=Object.keys(rec).length>0;
- if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見つけた記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「野草データ_春30種.yasou」を選ぶ')),pick));
+ if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見つけた記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「yasou_haru30.zip」を選ぶ')),pick));
  else{const n=Object.values(rec).reduce((a,r)=>a+(r.logs?.length||0),0),ex=el('button',{className:'btn quiet wide',type:'button'},'記録を書き出す（控えを取る）');ex.onclick=exportRec;
   w.append(el('section',{className:'sec'},el('h2',{},'入っているデータ'),el('p',{},`${set.title}　${set.plants.length}種`),el('p',{id:'off'},'')),
    el('section',{className:'sec'},el('h2',{},'見つけた記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。ときどき書き出して「ファイル」に残してください。`),ex,pick),
