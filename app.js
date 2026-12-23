@@ -159,6 +159,12 @@ async function setup(first){
 }
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{toast('読み込んでいます…');await importFile(f)}catch(x){toast(x.name==='QuotaExceededError'?'iPhoneの空き容量が足りません':x.message||'読み込めませんでした')}};
 
+/* ホーム画面のアプリとしてではなく、ブラウザで開いたときの注意 */
+const asApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let usual=false;try{usual=localStorage.getItem('yasou-usual')==='1'}catch(e){}
+$('#where').hidden=asApp||usual;
+$('#whereOk').onclick=()=>{try{localStorage.setItem('yasou-usual','1')}catch(e){}$('#where').hidden=true};
+
 let routeNo=0;
 async function route(){
  if(!V.hidden)hideV();const no=++routeNo,h=decodeURIComponent(location.hash.slice(1));const show=id=>['list','detail','setup'].forEach(x=>$('#'+x).hidden=x!==id);
