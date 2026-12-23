@@ -66,3 +66,4 @@ label{display:block;font-size:15px;color:var(--sub);margin-top:8px}
 @media(min-width:700px){#detail{max-width:700px;margin:auto}}
 #where{margin:12px 14px;padding:12px 14px;background:#fff4d6;border:2px solid #c98a00;border-radius:10px;font-size:15px;line-height:1.6}
 #where p{margin:6px 0 0}
+#bk{display:block;width:calc(100% - 28px);text-align:left;font-weight:700;color:var(--leafd)}

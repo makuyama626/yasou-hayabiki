@@ -47,11 +47,16 @@ async function importRec(r){
  await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});toast('記録を戻しました');route();
 }
 async function saveRec(id,v){rec[id]=v;try{await tx(['rec'],t=>t.objectStore('rec').put(v,id));return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
-function exportRec(){
+/* 控え：最後に取った日と、そのときの記録の数を覚えておく */
+const nLogs=()=>Object.values(rec).reduce((a,r)=>a+(r.logs?.length||0),0);
+const bk=()=>{try{return JSON.parse(localStorage.getItem('yasou-backup'))||{n:0}}catch(e){return{n:0}}};
+const newLogs=()=>Math.max(0,nLogs()-bk().n);
+async function exportRec(){
+ const n=nLogs(),done=()=>{const t=new Date();try{localStorage.setItem('yasou-backup',JSON.stringify({n,d:`${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日`}))}catch(e){}toast('控えを書き出しました');route()};
  const d=new Date(),name=`野草の記録_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
  const file=new File([JSON.stringify({kind:'yasou-record',rec})],name,{type:'application/json'});
- if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
- else{const u=URL.createObjectURL(file);el('a',{href:u,download:name}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')toast('書き出せませんでした。もう一度お試しください');return}done()}
+ else{const u=URL.createObjectURL(file);el('a',{href:u,download:name}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);done()}
 }
 
 /* 一覧 */
@@ -81,6 +86,7 @@ async function draw(){
  if(!res.length)t=st.q&&(st.m||st.c||st.p||st.r)?'この条件では見つかりません。「条件をすべて消す」を押して、名前だけで探してみてください。':st.r?'まだ記録がありません。野草のページで付けられます。':'見つかりません。名前の一部だけでも探せます（例：すみれ）。';
  else if(!st.auto&&!st.m&&!st.q&&!st.c&&!st.p&&!st.r)t=`${now}月に咲く花が見つからないため、全種を表示しています。`;
  note.textContent=t;note.hidden=!t;
+ const u=newLogs();$('#bk').hidden=u<5;$('#bk').textContent=`控えを取っていない記録が${u}件あります。ここを押すと控えの画面を開きます。`;
  if(no!==drawNo)return;
  lazyOff();
  const cards=res.map(([p,why])=>{const i=el('img',{alt:''});i.width=i.height=320;i.dataset.k=p.thumb;
@@ -150,9 +156,9 @@ async function setup(first){
  if(!first){const x=el('button',{className:'btn',type:'button'},'もどる');x.onclick=goBack;w.append(el('div',{className:'bar'},x))}
  const hadRec=Object.keys(rec).length>0;
  if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見つけた記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「yasou_zenshu.zip」を選ぶ')),pick));
- else{const n=Object.values(rec).reduce((a,r)=>a+(r.logs?.length||0),0),ex=el('button',{className:'btn quiet wide',type:'button'},'記録を書き出す（控えを取る）');ex.onclick=exportRec;
+ else{const n=nLogs(),k=bk(),ex=el('button',{className:'btn wide',type:'button'},'記録を書き出す（控えを取る）');ex.onclick=exportRec;
   w.append(el('section',{className:'sec'},el('h2',{},'入っているデータ'),el('p',{},`${set.title}　${set.plants.length}種`),set.set==='spring-trial'?el('p',{},'全種版にするには、下の「ファイルを読み込む」から「yasou_zenshu.zip」を選びます。見つけた記録とお気に入りはそのまま残ります。'):'',el('p',{id:'off'},'')),
-   el('section',{className:'sec'},el('h2',{},'見つけた記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。ときどき書き出して「ファイル」に残してください。`),ex,pick),
+   el('section',{className:'sec'},el('h2',{},'見つけた記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。`),el('p',{id:'bkinfo'},(k.d?`最後に控えを取った日：${k.d}`:'まだ控えを取っていません。')+(newLogs()?`（控えていない記録が${newLogs()}件あります）`:'')),ex,el('p',{},'押したあと「“ファイル”に保存」を選び、「iCloud Drive」に入れてください。iPhoneが壊れても残ります。元に戻すときは、下のボタンからそのファイルを選びます。'),pick),
    el('section',{className:'sec'},el('h2',{},'使うときの注意'),el('p',{},'食べられるかどうかの判断には使わないでください。毒の有無を網羅した辞典ではありません。'),el('p',{},'写真・イラスト・解説は『野草の名前』（高橋勝雄 解説・写真、松見勝弥 絵、山と溪谷社）からのものです。ご自身の学習用にとどめ、データを人に渡したり公開したりしないでください。')))}
  b.replaceChildren(w);
  if(!first){const c='serviceWorker'in navigator&&navigator.serviceWorker.controller;$('#off').textContent=c?'圏外で使う準備はできています。':'圏外で使う準備がまだです。電波のある所でアプリを一度閉じて、開き直してください。'}
@@ -176,7 +182,7 @@ async function route(){
 }
 addEventListener('popstate',()=>{if(!V.hidden)hideV()});
 addEventListener('hashchange',route);
-$('#menuBtn').onclick=()=>{scrollY0=scrollY;go('setting')};
+$('#menuBtn').onclick=$('#bk').onclick=()=>{scrollY0=scrollY;go('setting')};
 $('#clear').onclick=()=>{st={q:'',m:0,c:'',p:'',r:'',auto:true};$('#q').value='';draw()};
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value;if(st.q&&st.auto&&st.m){st.m=0}draw()},150)};
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
