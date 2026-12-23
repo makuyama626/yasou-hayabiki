@@ -39,7 +39,7 @@ async function importFile(f){
  // 前のデータの使わなくなった画像を消してから、新しい目次に切り替える
  await tx(['meta','img'],t=>{t.objectStore('meta').put(meta,'set');const r=t.objectStore('img').openKeyCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;if(!meta.images[c.key])t.objectStore('img').delete(c.key);c.continue()}});
  set=meta;try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){} // 返事を待たない（返事が来ないと画面が切り替わらないため）
- resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);location.hash='';route();
+ resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);if(!INSIDE)location.hash='';route();
 }
 async function importRec(r){
  for(const id in r){const a=rec[id]||{fav:false,logs:[]},b=r[id];const seen=new Set(a.logs.map(x=>x.t));
@@ -99,7 +99,7 @@ const lazy=new IntersectionObserver(es=>es.forEach(async e=>{const i=e.target;i.
 const lazyOff=()=>{lazy.disconnect();document.querySelectorAll('#cards img').forEach(i=>{i.on=false;drop(i)})};
 /* 画面の移動。d=アプリの中で何画面進んだか */
 const go=id=>{history.pushState({d:(history.state?.d||0)+1},'','#'+id);route()};
-const goBack=()=>{if(history.state?.d)history.back();else location.hash=''};
+const goBack=()=>{if(history.state?.d)history.back();else if(INSIDE)parent.closeOther();else location.hash=''};
 
 /* 詳細 */
 async function detail(p){
@@ -113,7 +113,7 @@ async function detail(p){
  const shots=el('div',{className:'shots'},...await Promise.all(p.photos.map((k,i)=>zoom(k,`${p.name}の写真${p.photos.length>1?i+1:''}`))));
  const months=el('div',{className:'months'},...Array.from({length:12},(_,i)=>el('span',{className:p.months.includes(i+1)?'on':''},String(i+1))));
  const dl=el('dl');for(const[k,v]of[['時期',p.mtxt?when(p):'花は咲きません（シダの仲間）'],['環境',p.env],['分布',p.area],['花の色',p.color.join('、')],['別名',p.alias.join('、')],['科・属',p.fam],['学名',p.sci]])if(v)dl.append(el('dt',{},k),k==='時期'&&p.months.length?el('dd',{},v,months):el('dd',{},v));
- const parts=[el('div',{className:'bar'},back,seen,fav),el('div',{className:'name'},el('h1',{},p.name),el('p',{},p.kanji)),p.photos.length?shots:null].filter(Boolean);
+ const parts=[el('div',{className:'bar'},back,seen,fav),el('div',{className:'name'},el('h1',{},p.name),el('p',{},p.kanji)),await twinBtn(p),p.photos.length?shots:null].filter(Boolean);
  if(p.photos.length>1)parts.push(el('p',{className:'note',style:'margin-top:10px'},`写真は${p.photos.length}枚あります。横に動かすと次が見えます。`));
  parts.push(el('section',{className:'sec'},el('h2',{},'特徴'),el('p',{className:'lead'},p.desc)));
  const sims=p.figs;if(sims.length){const s=el('section',{className:'sec'});let last='';for(const f of sims){if(f.t!==last)s.append(el('h2',{},f.t));last=f.t;s.append(await zoom(f.k,f.t,'fig'))}parts.push(s)}
@@ -180,7 +180,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 /* ホーム画面のアプリとしてではなく、ブラウザで開いたときの注意 */
 const asApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let usual=false;try{usual=localStorage.getItem('yasou-usual')==='1'}catch(e){}
-$('#where').hidden=asApp||usual;
+$('#where').hidden=asApp||usual||INSIDE;
 $('#whereOk').onclick=()=>{try{localStorage.setItem('yasou-usual','1')}catch(e){}$('#where').hidden=true};
 
 let routeNo=0;
@@ -190,7 +190,7 @@ async function route(){
  if(h==='setting'){await setup(false);show('setup');scrollTo(0,0);return}
  const p=set.plants.find(x=>x.id===h);
  if(p){oldUrls=oldUrls.concat(urls);urls=[];lazyOff();$('#cards').replaceChildren();await detail(p);if(no!==routeNo)return;show('detail');scrollTo(0,0);return}
- show('list');await draw();if(no!==routeNo)return;scrollTo(0,scrollY0);
+ show('list');linkRow();await draw();if(no!==routeNo)return;scrollTo(0,scrollY0);
 }
 addEventListener('popstate',()=>{if(!V.hidden)hideV()});
 addEventListener('hashchange',route);
