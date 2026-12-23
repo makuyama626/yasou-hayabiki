@@ -72,14 +72,14 @@ function find(){
   if(s<9)out.push([p,why,s])}
  return out.sort((a,b)=>a[2]-b[2]);
 }
-function chips(box,items,key){box.replaceChildren(...items.map(([v,label,color])=>{const b=el('button',{className:'chip',type:'button'});b.setAttribute('aria-pressed',String(st[key]===v));
+function chips(box,items,key){box.replaceChildren(...items.map(([v,label,color])=>{const b=el('button',{className:'chip',type:'button'});b.setAttribute('aria-pressed',String(st[key]===v));if(v==='fav')b.setAttribute('aria-label','お気に入り');
  if(color){const d=el('span',{className:'dot'});d.style.background=color;b.append(d)}b.append(label);
  b.onclick=()=>{st[key]=st[key]===v?(key==='m'?0:''):v;const x=box.scrollLeft;draw();box.scrollLeft=x};return b}))}
 let drawNo=0;
 async function draw(){
  const no=++drawNo,now=new Date().getMonth()+1;
  chips($('#fm'),[[0,'すべて'],...Array.from({length:12},(_,i)=>[i+1,(i+1)+'月'+(i+1===now?'（今月）':'')]),[FERN,'シダ類（花なし）']],'m');
- chips($('#fc'),COLORS.map(([n,c])=>[n,n,c]),'c');chips($('#fp'),PLACES.map(n=>[n,n]),'p');chips($('#fr'),[['fav','お気に入り'],['log','見つけた']],'r');
+ chips($('#fc'),COLORS.map(([n,c])=>[n,n,c]),'c');chips($('#fp'),PLACES.map(n=>[n,n]),'p');chips($('#fr'),[['log','過去に見た'],['fav','♥\uFE0E']],'r');
  if(!draw.done){draw.done=true;const b=$('#fm').querySelector('[aria-pressed=true]');$('#fm').scrollLeft=b.offsetLeft-$('#fm').offsetLeft-60}
  const res=find();$('#cnt').textContent=res.length+'種';$('#clear').hidden=!(st.q||st.m||st.c||st.p||st.r);
  const note=$('#note');let t='';
@@ -90,7 +90,7 @@ async function draw(){
  if(no!==drawNo)return;
  lazyOff();
  const cards=res.map(([p,why])=>{const i=el('img',{alt:''});i.width=i.height=320;i.dataset.k=p.thumb;
-  const b=el('button',{className:'card',type:'button'},i,el('div',{},el('b',{},p.name),el('small',{},why||when(p))));if(rec[p.id]?.logs?.length)b.append(el('i',{},'✓ 見つけた'));b.onclick=()=>{scrollY0=scrollY;go(p.id)};return b});
+  const b=el('button',{className:'card',type:'button'},i,el('div',{},el('b',{},p.name),el('small',{},why||when(p))));if(rec[p.id]?.logs?.length)b.append(el('i',{},'✓ 過去に見た'));b.onclick=()=>{scrollY0=scrollY;go(p.id)};return b});
  $('#cards').replaceChildren(...cards);cards.forEach(c=>lazy.observe(c.firstChild));
 }
 /* 一覧の画像は、見えている所の近くだけ読み込み、離れたら手放す */
@@ -106,32 +106,44 @@ async function detail(p){
  const r=rec[p.id]||{fav:false,logs:[]},box=$('#detail');
  const zoom=async(k,a,cls)=>{const i=await img(k,a),b=el('button',{className:cls||'',type:'button'},i);b.setAttribute('aria-label',a+'を拡大');b.onclick=()=>view(i);return b};
  const back=el('button',{className:'btn',type:'button'},'もどる');back.onclick=goBack;
- const fav=el('button',{className:'btn'+(r.fav?' on':''),type:'button'},r.fav?'お気に入り済み':'お気に入りに入れる');
- fav.onclick=async()=>{const v={...(rec[p.id]||{logs:[]})};v.fav=!v.fav;v.logs=v.logs||[];if(await saveRec(p.id,v)){fav.className='btn'+(v.fav?' on':'');fav.textContent=v.fav?'お気に入り済み':'お気に入りに入れる'}};
+ const seen=el('button',{className:'btn seen',type:'button'}),logs=logSec(p,seen);
+ const fav=el('button',{className:'btn heart',type:'button'});fav.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 20.5C5 15.4 2.5 12 2.5 8.4 2.5 5.6 4.7 3.5 7.3 3.5c1.9 0 3.7 1.1 4.7 2.9 1-1.800 2.8-2.9 4.7-2.9 2.600 0 4.800 2.100 4.800 4.900 0 3.600-2.500 7-9.500 12.100z"/></svg>';fav.setAttribute('aria-label','お気に入り');
+ const setFav=on=>fav.setAttribute('aria-pressed',String(!!on));setFav(r.fav);
+ fav.onclick=async()=>{const v={logs:[],...(rec[p.id]||{})};v.fav=!v.fav;if(await saveRec(p.id,v)){setFav(v.fav);toast(v.fav?'お気に入りに入れました':'お気に入りから外しました')}};
  const shots=el('div',{className:'shots'},...await Promise.all(p.photos.map((k,i)=>zoom(k,`${p.name}の写真${p.photos.length>1?i+1:''}`))));
  const months=el('div',{className:'months'},...Array.from({length:12},(_,i)=>el('span',{className:p.months.includes(i+1)?'on':''},String(i+1))));
  const dl=el('dl');for(const[k,v]of[['時期',p.mtxt?when(p):'花は咲きません（シダの仲間）'],['環境',p.env],['分布',p.area],['花の色',p.color.join('、')],['別名',p.alias.join('、')],['科・属',p.fam],['学名',p.sci]])if(v)dl.append(el('dt',{},k),k==='時期'&&p.months.length?el('dd',{},v,months):el('dd',{},v));
- const parts=[el('div',{className:'bar'},back,fav),el('div',{className:'name'},el('h1',{},p.name),el('p',{},p.kanji)),p.photos.length?shots:null].filter(Boolean);
+ const parts=[el('div',{className:'bar'},back,seen,fav),el('div',{className:'name'},el('h1',{},p.name),el('p',{},p.kanji)),p.photos.length?shots:null].filter(Boolean);
  if(p.photos.length>1)parts.push(el('p',{className:'note',style:'margin-top:10px'},`写真は${p.photos.length}枚あります。横に動かすと次が見えます。`));
  parts.push(el('section',{className:'sec'},el('h2',{},'特徴'),el('p',{className:'lead'},p.desc)));
  const sims=p.figs;if(sims.length){const s=el('section',{className:'sec'});let last='';for(const f of sims){if(f.t!==last)s.append(el('h2',{},f.t));last=f.t;s.append(await zoom(f.k,f.t,'fig'))}parts.push(s)}
  const same=p.sim.map(n=>set.plants.find(x=>x.name===n)).filter(Boolean);
  if(same.length)parts.push(el('section',{className:'sec'},el('h2',{},'似ている草を開く'),el('div',{className:'same'},...same.map(x=>{const b=el('button',{className:'chip',type:'button'},x.name);b.onclick=()=>go(x.id);return b}))));
  parts.push(el('section',{className:'sec'},el('h2',{},'名前の由来'),el('p',{className:'lead'},p.head)),el('section',{className:'sec'},el('h2',{},'基本の情報'),dl));
- parts.push(await logSec(p));
+ parts.push(logs);
  const pg=el('div',{className:'pages'});for(const k of p.pages)pg.append(await zoom(k,'本のページ','fig'));
  parts.push(el('section',{className:'sec'},el('h2',{},'本のページ（'+p.book+'）'),pg));
  clearOld();box.replaceChildren(...parts);
 }
 let oldUrls=[];const clearOld=()=>{oldUrls.forEach(URL.revokeObjectURL);oldUrls=[]};
-async function logSec(p){
- const sec=el('section',{className:'sec'}),paint=()=>{
-  const logs=rec[p.id]?.logs||[],d=new Date(),iso=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  const date=el('input',{type:'date',className:'in',value:iso}),place=el('input',{className:'in',placeholder:'例：幕山の登り口'}),memo=el('textarea',{className:'in',rows:2});
-  const add=el('button',{className:'btn main wide',type:'button'},'見つけた記録を残す');
-  add.onclick=async()=>{const v={fav:false,logs:[],...(rec[p.id]||{})};v.logs=[{t:Date.now(),d:date.value||iso,p:place.value.trim(),m:memo.value.trim()},...v.logs];if(await saveRec(p.id,v)){toast('記録しました');paint()}};
-  const lab=(t,i)=>el('label',{},t,i);
-  sec.replaceChildren(el('h2',{},'見つけた記録'),...logs.map(l=>{const x=el('button',{className:'link',type:'button'},'消す');x.onclick=async()=>{if(!confirm('この記録を消しますか？'))return;const v={...rec[p.id],logs:rec[p.id].logs.filter(y=>y!==l)};if(await saveRec(p.id,v))paint()};return el('div',{className:'log'},el('p',{},[l.d.replace(/-/g,'/'),l.p,l.m].filter(Boolean).join('\n')),x)}),lab('日付',date),lab('場所',place),lab('メモ',memo),add)};
+/* 「過去に見た」：押すと今日の日付で残る。今日押した分（場所・メモなし）は、もう一度押すと取り消せる */
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function logSec(p,seen){
+ const sec=el('section',{className:'sec'}),logsOf=()=>rec[p.id]?.logs||[];
+ const keep=async logs=>{const ok=await saveRec(p.id,{fav:false,...(rec[p.id]||{}),logs});if(ok)paint();return ok};
+ seen.onclick=async()=>{seen.disabled=true;const logs=logsOf(),x=logs.find(l=>l.q&&l.d===today()&&!l.p&&!l.m);
+  if(await keep(x?logs.filter(l=>l!==x):[{t:Date.now(),d:today(),p:'',m:'',q:1},...logs]))toast(x?'今日の記録を取り消しました':'今日の日付で記録しました');seen.disabled=false};
+ const lab=(t,i)=>el('label',{},t,i);
+ const row=l=>{
+  const del=el('button',{className:'link',type:'button'},'消す'),ed=el('button',{className:'link',type:'button'},'書き足す');
+  del.onclick=()=>{if(confirm('この記録を消しますか？'))keep(logsOf().filter(y=>y!==l))};
+  const box=el('div',{className:'log'},el('p',{},[l.d?l.d.replace(/-/g,'/'):'日付なし',l.p,l.m].filter(Boolean).join('\n')),el('div',{className:'acts'},ed,del));
+  ed.onclick=()=>{const date=el('input',{type:'date',className:'in',value:l.d||''}),place=el('input',{className:'in',placeholder:'例：幕山の登り口',value:l.p||''}),memo=el('textarea',{className:'in',rows:2,value:l.m||''}),ok=el('button',{className:'btn main wide',type:'button'},'保存');
+   ok.onclick=async()=>{if(await keep(logsOf().map(y=>y===l?{...l,d:date.value,p:place.value.trim(),m:memo.value.trim()}:y)))toast('保存しました')};
+   box.className='log edit';box.replaceChildren(lab('日付',date),lab('場所',place),lab('メモ',memo),ok)};
+  return box};
+ const paint=()=>{const logs=logsOf(),on=logs.length>0;seen.textContent=on?'✓ 過去に見た':'過去に見た';seen.setAttribute('aria-pressed',String(on));
+  sec.replaceChildren(el('h2',{},'見た記録'),...(on?logs.map(row):[el('p',{className:'hint'},'上の「過去に見た」を押すと、今日の日付がここに残ります。')]))};
  paint();return sec;
 }
 
@@ -155,10 +167,10 @@ async function setup(first){
  const w=el('div',{className:'setup'});
  if(!first){const x=el('button',{className:'btn',type:'button'},'もどる');x.onclick=goBack;w.append(el('div',{className:'bar'},x))}
  const hadRec=Object.keys(rec).length>0;
- if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見つけた記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「yasou_zenshu.zip」を選ぶ')),pick));
+ if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見た記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「yasou_zenshu.zip」を選ぶ')),pick));
  else{const n=nLogs(),k=bk(),ex=el('button',{className:'btn wide',type:'button'},'記録を書き出す（控えを取る）');ex.onclick=exportRec;
-  w.append(el('section',{className:'sec'},el('h2',{},'入っているデータ'),el('p',{},`${set.title}　${set.plants.length}種`),set.set==='spring-trial'?el('p',{},'全種版にするには、下の「ファイルを読み込む」から「yasou_zenshu.zip」を選びます。見つけた記録とお気に入りはそのまま残ります。'):'',el('p',{id:'off'},'')),
-   el('section',{className:'sec'},el('h2',{},'見つけた記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。`),el('p',{id:'bkinfo'},(k.d?`最後に控えを取った日：${k.d}`:'まだ控えを取っていません。')+(newLogs()?`（控えていない記録が${newLogs()}件あります）`:'')),ex,el('p',{},'押したあと「“ファイル”に保存」を選び、「iCloud Drive」に入れてください。iPhoneが壊れても残ります。元に戻すときは、下のボタンからそのファイルを選びます。'),pick),
+  w.append(el('section',{className:'sec'},el('h2',{},'入っているデータ'),el('p',{},`${set.title}　${set.plants.length}種`),set.set==='spring-trial'?el('p',{},'全種版にするには、下の「ファイルを読み込む」から「yasou_zenshu.zip」を選びます。見た記録とお気に入りはそのまま残ります。'):'',el('p',{id:'off'},'')),
+   el('section',{className:'sec'},el('h2',{},'見た記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。`),el('p',{id:'bkinfo'},(k.d?`最後に控えを取った日：${k.d}`:'まだ控えを取っていません。')+(newLogs()?`（控えていない記録が${newLogs()}件あります）`:'')),ex,el('p',{},'押したあと「“ファイル”に保存」を選び、「iCloud Drive」に入れてください。iPhoneが壊れても残ります。元に戻すときは、下のボタンからそのファイルを選びます。'),pick),
    el('section',{className:'sec'},el('h2',{},'使うときの注意'),el('p',{},'食べられるかどうかの判断には使わないでください。毒の有無を網羅した辞典ではありません。'),el('p',{},'写真・イラスト・解説は『野草の名前』（高橋勝雄 解説・写真、松見勝弥 絵、山と溪谷社）からのものです。ご自身の学習用にとどめ、データを人に渡したり公開したりしないでください。')))}
  b.replaceChildren(w);
  if(!first){const c='serviceWorker'in navigator&&navigator.serviceWorker.controller;$('#off').textContent=c?'圏外で使う準備はできています。':'圏外で使う準備がまだです。電波のある所でアプリを一度閉じて、開き直してください。'}

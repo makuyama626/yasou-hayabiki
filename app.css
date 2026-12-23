@@ -67,3 +67,12 @@ label{display:block;font-size:15px;color:var(--sub);margin-top:8px}
 #where{margin:12px 14px;padding:12px 14px;background:#fff4d6;border:2px solid #c98a00;border-radius:10px;font-size:15px;line-height:1.6}
 #where p{margin:6px 0 0}
 #bk{display:block;width:calc(100% - 28px);text-align:left;font-weight:700;color:var(--leafd)}
+.bar>:first-child{margin-right:auto}
+.seen{min-width:136px}
+.seen[aria-pressed=true]{background:var(--leaf);color:#fff}
+.heart{display:grid;place-items:center;width:60px;padding:0;border-color:#c2335c}
+.heart path{fill:none;stroke:#c2335c;stroke-width:2;stroke-linejoin:round}
+.heart[aria-pressed=true] path{fill:#c2335c}
+.acts{flex:none;display:flex;gap:8px}
+.log.edit{display:block}
+.hint{margin:0;color:var(--sub)}
