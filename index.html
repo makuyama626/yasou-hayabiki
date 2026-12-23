@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="野草早引き">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f5ea">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>野草早引き辞典</title><link rel="stylesheet" href="app.css"></head><body>
+<main id="list" hidden>
+ <header class="top"><div class="row"><input id="q" type="search" placeholder="名前で探す（ひらがなでOK）" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="名前で探す"><button id="menuBtn" class="sq" aria-label="設定と記録">設定</button></div></header>
+ <section class="filters">
+  <div class="f"><span>咲く月</span><div class="chips" id="fm"></div></div>
+  <div class="f"><span>花の色</span><div class="chips" id="fc"></div></div>
+  <div class="f"><span>場所</span><div class="chips" id="fp"></div></div>
+  <div class="f"><span>記録</span><div class="chips" id="fr"></div></div>
+ </section>
+ <p class="count"><b id="cnt"></b><button id="clear" class="link" hidden>条件をすべて消す</button></p>
+ <p id="note" class="note" hidden></p>
+ <div id="cards" class="cards"></div>
+</main>
+<main id="detail" hidden></main>
+<main id="setup" hidden></main>
+<div id="viewer" hidden role="dialog" aria-label="拡大表示"><img alt=""><button id="vclose">閉じる</button><p>2本の指で拡大・2回たたくと拡大／戻す</p></div>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" hidden>
+<script src="app.js"></script></body></html>
