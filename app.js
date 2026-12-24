@@ -39,20 +39,21 @@ async function importFile(f){
  // 前のデータの使わなくなった画像を消してから、新しい目次に切り替える
  await tx(['meta','img'],t=>{t.objectStore('meta').put(meta,'set');const r=t.objectStore('img').openKeyCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;if(!meta.images[c.key])t.objectStore('img').delete(c.key);c.continue()}});
  set=meta;try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){} // 返事を待たない（返事が来ないと画面が切り替わらないため）
- resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);if(!INSIDE)location.hash='';route();
+ resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);await tryShare();if(!INSIDE)location.hash='';route();
 }
 async function importRec(r){
  for(const id in r){const a=rec[id]||{fav:false,logs:[]},b=r[id];const seen=new Set(a.logs.map(x=>x.t));
   rec[id]={fav:a.fav||!!b.fav,logs:a.logs.concat((b.logs||[]).filter(x=>!seen.has(x.t))).sort((x,y)=>y.t-x.t)}}
- await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});if(set){location.hash='';toast('記録を戻しました')}else toast('記録を戻しました。次に「yasou_zenshu.zip」を読み込んでください',9000);await route();
+ await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});await tryShare();if(set){location.hash='';toast('記録を戻しました')}else toast('記録を戻しました。次に「yasou_zenshu.zip」を読み込んでください',9000);await route();
 }
-async function saveRec(id,v){rec[id]=v;try{await tx(['rec'],t=>t.objectStore('rec').put(v,id));return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
+async function saveRec(id,v){rec[id]=v;try{await tx(['rec'],t=>t.objectStore('rec').put(v,id));await mirror(id,v.logs||[]);return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
 /* 控え：最後に取った日と、そのときの記録の数を覚えておく */
 const nLogs=()=>Object.values(rec).reduce((a,r)=>a+(r.logs?.length||0),0);
 const bk=()=>{try{return JSON.parse(localStorage.getItem('yasou-backup'))||{n:0}}catch(e){return{n:0}}};
-const newLogs=()=>Math.max(0,nLogs()-bk().n);
+const nOwn=()=>Object.values(rec).reduce((a,r)=>a+(r.logs||[]).filter(l=>!l.o).length,0);
+const newLogs=()=>Math.max(0,nOwn()-bk().n);
 async function exportRec(){
- const n=nLogs(),done=()=>{const t=new Date();try{localStorage.setItem('yasou-backup',JSON.stringify({n,d:`${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日`}))}catch(e){}toast('控えを書き出しました');route()};
+ const n=nOwn(),done=()=>{const t=new Date();try{localStorage.setItem('yasou-backup',JSON.stringify({n,d:`${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日`}))}catch(e){}toast('控えを書き出しました');route()};
  const d=new Date(),name=`野草の記録_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
  const file=new File([JSON.stringify({kind:'yasou-record',rec})],name,{type:'application/json'});
  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')toast('書き出せませんでした。もう一度お試しください');return}done()}
@@ -143,7 +144,7 @@ function logSec(p,seen){
    box.className='log edit';box.replaceChildren(lab('日付',date),lab('場所',place),lab('メモ',memo),ok)};
   return box};
  const paint=()=>{const logs=logsOf(),on=logs.length>0;seen.textContent=on?'✓ 過去に見た':'過去に見た';seen.setAttribute('aria-pressed',String(on));
-  sec.replaceChildren(el('h2',{},'見た記録'),...(on?logs.map(row):[el('p',{className:'hint'},'上の「過去に見た」を押すと、今日の日付がここに残ります。')]))};
+  sec.replaceChildren(el('h2',{},'見た記録'),...(on?logs.map(row):[el('p',{className:'hint'},'上の「過去に見た」を押すと、今日の日付がここに残ります。')]),...(twins.has(p.id)?[el('p',{className:'hint'},`この記録は「${OT.name}」と共通です。`)]:[]))};
  paint();return sec;
 }
 
@@ -200,6 +201,6 @@ let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.val
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
 (async()=>{
  try{db=await open_();set=await get('meta','set')||null;rec=await allRec();if(set){const k=Object.keys(set.images);if(!await get('img',k[0])||!await get('img',k[k.length-1]))set=null}}catch(e){toast('保存場所を開けませんでした。Safariの「プライベート」を切ってください')}
- if(set)resetFilters();route();
+ if(set){resetFilters();await tryShare()}route();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
