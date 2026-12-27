@@ -41,6 +41,7 @@ async function mirror(id,logs){
 async function share(){
  rec=await allRec();const books=set?await others():[],key=l=>[l.d,l.p,l.m].join('\n');twins=new Map();
  for(const[k,o]of books)for(const[id,t]of pairUp(set.plants,o.plants,k))twins.set(id,[...(twins.get(id)||[]),[k,t]]);
+ if(SY.on){await SY.local();SY.kick();return}
  if(!twins.size)return;
  const theirs={},mine={},out={};for(const[k]of books){theirs[k]=await readRec(k);out[k]={}}
  for(const[id,ts]of twins){
@@ -83,7 +84,7 @@ async function shut(){
  clearTimeout(closing);closing=0;if(!box)return;box.remove();box=null;document.body.style.overflow='';
  if(next){const n=next;next=null;openOther(...n);return}
  otherP=null;linkRow();
- const id=want,was=JSON.stringify(rec);want='';await tryShare();if(id&&id!==decodeURIComponent(location.hash.slice(1))){if(!$('#list').hidden)scrollY0=scrollY;go(id)}
+ const id=want,was=JSON.stringify(rec);want='';await SY.init();await tryShare();SY.kick();if(id&&id!==decodeURIComponent(location.hash.slice(1))){if(!$('#list').hidden)scrollY0=scrollY;go(id)}
  else if(JSON.stringify(rec)!==was){const y=scrollY0=scrollY;await route();scrollTo(0,y)}
 }
 addEventListener('popstate',e=>{if(box&&!e.state?.o)shut();else if(!box&&e.state?.o)history.back()});

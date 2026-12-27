@@ -43,16 +43,17 @@ async function importFile(f){
  resetFilters();toast(`${meta.plants.length}種を保存しました。圏外でも使えます`);await tryShare();if(!INSIDE)location.hash='';route();
 }
 async function importRec(r){
+ rec=await allRec();
  for(const id in r){const a=rec[id]||{fav:false,logs:[]},b=r[id];const seen=new Set(a.logs.map(x=>x.t));
   rec[id]={fav:a.fav||!!b.fav,logs:a.logs.concat((b.logs||[]).filter(x=>!seen.has(x.t))).sort((x,y)=>y.t-x.t)}}
  await tx(['rec'],t=>{for(const id in rec)t.objectStore('rec').put(rec[id],id)});await tryShare();if(set){location.hash='';toast('記録を戻しました')}else toast('記録を戻しました。次に「yasou_zenshu.zip」を読み込んでください',9000);await route();
 }
-async function saveRec(id,v){rec[id]=v;try{await tx(['rec'],t=>t.objectStore('rec').put(v,id));await mirror(id,v.logs||[]);return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
+async function saveRec(id,v){const old=rec[id];rec[id]=v;try{if(SY.on){await SY.save(id,old,v);return true}await tx(['rec'],t=>t.objectStore('rec').put(v,id));await mirror(id,v.logs||[]);return true}catch(e){toast('記録を保存できませんでした。iPhoneの空き容量を確かめてください');return false}}
 /* 控え：最後に取った日と、そのときの記録の数を覚えておく */
 const nLogs=()=>Object.values(rec).reduce((a,r)=>a+(r.logs?.length||0),0);
 const bk=()=>{try{return JSON.parse(localStorage.getItem('yasou-backup'))||{n:0}}catch(e){return{n:0}}};
 const nOwn=()=>Object.values(rec).reduce((a,r)=>a+(r.logs||[]).filter(l=>!l.o).length,0);
-const newLogs=()=>Math.max(0,nOwn()-bk().n);
+const newLogs=()=>SY.on?0:Math.max(0,nOwn()-bk().n);
 async function exportRec(){
  const n=nOwn(),done=()=>{const t=new Date();try{localStorage.setItem('yasou-backup',JSON.stringify({n,d:`${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日`}))}catch(e){}toast('控えを書き出しました');route()};
  const d=new Date(),name=`野草の記録_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
@@ -136,12 +137,12 @@ function logSec(p,seen){
  seen.onclick=async()=>{seen.disabled=true;const logs=logsOf(),x=logs.find(l=>l.q&&l.d===today()&&!l.p&&!l.m);
   if(await keep(x?logs.filter(l=>l!==x):[{t:Date.now(),d:today(),p:'',m:'',q:1},...logs]))toast(x?'今日の記録を取り消しました':'今日の日付で記録しました');seen.disabled=false};
  const lab=(t,i)=>el('label',{},t,i);
- const row=l=>{
+ const row=l=>{const isL=y=>y===l||(y.t===l.t&&!logsOf().includes(l)); // そろえたあとは別の写しになるので、時刻で見分ける
   const del=el('button',{className:'link',type:'button'},'消す'),ed=el('button',{className:'link',type:'button'},'書き足す');
-  del.onclick=()=>{if(confirm('この記録を消しますか？'))keep(logsOf().filter(y=>y!==l))};
+  del.onclick=()=>{if(confirm('この記録を消しますか？'))keep(logsOf().filter(y=>!isL(y)))};
   const box=el('div',{className:'log'},el('p',{},[l.d?l.d.replace(/-/g,'/'):'日付なし',l.p,l.m].filter(Boolean).join('\n')),el('div',{className:'acts'},ed,del));
   ed.onclick=()=>{const date=el('input',{type:'date',className:'in',value:l.d||''}),place=el('input',{className:'in',placeholder:'例：幕山の登り口',value:l.p||''}),memo=el('textarea',{className:'in',rows:2,value:l.m||''}),ok=el('button',{className:'btn main wide',type:'button'},'保存');
-   ok.onclick=async()=>{if(await keep(logsOf().map(y=>y===l?{...l,d:date.value,p:place.value.trim(),m:memo.value.trim()}:y)))toast('保存しました')};
+   ok.onclick=async()=>{if(await keep(logsOf().map(y=>isL(y)?{...l,d:date.value,p:place.value.trim(),m:memo.value.trim()}:y)))toast('保存しました')};
    box.className='log edit';box.replaceChildren(lab('日付',date),lab('場所',place),lab('メモ',memo),ok)};
   return box};
  const paint=()=>{const logs=logsOf(),on=logs.length>0;seen.textContent=on?'✓ 過去に見た':'過去に見た';seen.setAttribute('aria-pressed',String(on));
@@ -172,7 +173,7 @@ async function setup(first){
  if(first)w.append(el('section',{className:'sec'},el('h2',{},'野草早引き辞典 はじめの準備'),el('p',{},hadRec?'野草のデータがiPhoneから消えています。見た記録は残っています。もう一度データファイルを読み込んでください。':'写真とイラストの入ったデータファイルを、最初に1回だけ読み込みます。終わると圏外でも使えます。'),el('ol',{},el('li',{},'下のボタンを押す'),el('li',{},'「ファイルを選択」を選ぶ'),el('li',{},'「yasou_zenshu.zip」を選ぶ')),pick));
  else{const n=nLogs(),k=bk(),ex=el('button',{className:'btn wide',type:'button'},'記録を書き出す（控えを取る）');ex.onclick=exportRec;
   w.append(el('section',{className:'sec'},el('h2',{},'入っているデータ'),el('p',{},`${set.title}　${set.plants.length}種`),set.set==='spring-trial'?el('p',{},'全種版にするには、下の「ファイルを読み込む」から「yasou_zenshu.zip」を選びます。見た記録とお気に入りはそのまま残ります。'):'',el('p',{id:'off'},'')),
-   el('section',{className:'sec'},el('h2',{},'見た記録の控え'),el('p',{},`記録は${n}件です。記録はこのiPhoneの中にだけあります。`),el('p',{id:'bkinfo'},(k.d?`最後に控えを取った日：${k.d}`:'まだ控えを取っていません。')+(newLogs()?`（控えていない記録が${newLogs()}件あります）`:'')),ex,el('p',{},'押したあと「“ファイル”に保存」を選び、「iCloud Drive」に入れてください。iPhoneが壊れても残ります。元に戻すときは、下のボタンからそのファイルを選びます。'),pick),
+   SY.section(),el('section',{className:'sec'},el('h2',{},'見た記録の控え'),el('p',{},`記録は${n}件です。${SY.where()}`),el('p',{id:'bkinfo'},(k.d?`最後に控えを取った日：${k.d}`:'まだ控えを取っていません。')+(newLogs()?`（控えていない記録が${newLogs()}件あります）`:'')),ex,el('p',{},'押したあと「“ファイル”に保存」を選び、「iCloud Drive」に入れてください。iPhoneが壊れても残ります。元に戻すときは、下のボタンからそのファイルを選びます。'),pick),
    el('section',{className:'sec'},el('h2',{},'使うときの注意'),el('p',{},'食べられるかどうかの判断には使わないでください。毒の有無を網羅した辞典ではありません。'),el('p',{},'写真・イラスト・解説は『野草の名前』（高橋勝雄 解説・写真、松見勝弥 絵、山と溪谷社）からのものです。ご自身の学習用にとどめ、データを人に渡したり公開したりしないでください。')))}
  b.replaceChildren(w);
  if(!first){const c='serviceWorker'in navigator&&navigator.serviceWorker.controller;$('#off').textContent=c?'圏外で使う準備はできています。':'圏外で使う準備がまだです。電波のある所でアプリを一度閉じて、開き直してください。'}
@@ -201,7 +202,7 @@ $('#clear').onclick=()=>{st={q:'',m:0,c:'',p:'',r:'',auto:true};$('#q').value=''
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value;if(st.q&&st.auto&&st.m){st.m=0}draw()},150)};
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
 (async()=>{
- try{db=await open_();set=await get('meta','set')||null;rec=await allRec();if(set){const k=Object.keys(set.images);if(!await get('img',k[0])||!await get('img',k[k.length-1]))set=null}}catch(e){toast('保存場所を開けませんでした。Safariの「プライベート」を切ってください')}
- if(set){resetFilters();await tryShare()}route();
+ try{db=await open_();set=await get('meta','set')||null;rec=await allRec();await SY.init();if(set){const k=Object.keys(set.images);if(!await get('img',k[0])||!await get('img',k[k.length-1]))set=null}}catch(e){toast('保存場所を開けませんでした。Safariの「プライベート」を切ってください')}
+ if(set){resetFilters();await tryShare()}await route();SY.kick();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
